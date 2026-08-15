@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Server Health Monitor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-server"></i>
+                    <span>ServerHealth</span>
+                </div>
+                <button class="sidebar-toggle" id="sidebarToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" data-view="dashboard">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#" class="nav-item" data-view="servers">
+                    <i class="fas fa-server"></i>
+                    <span>Servers</span>
+                </a>
+                <a href="#" class="nav-item" data-view="health-checks">
+                    <i class="fas fa-heartbeat"></i>
+                    <span>Health Checks</span>
+                </a>
+                <a href="#" class="nav-item" data-view="history">
+                    <i class="fas fa-history"></i>
+                    <span>History</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="version">v1.0.0</div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-bar">
+                <h1 class="page-title" id="pageTitle">Dashboard</h1>
+                <div class="top-actions">
+                    <button class="btn btn-primary" id="addServerBtn">
+                        <i class="fas fa-plus"></i> Add Server
+                    </button>
+                </div>
+            </header>
+
+            <div class="content-wrapper">
+                <div class="view active" id="dashboardView">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon total">
+                                <i class="fas fa-server"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3 id="totalServers">0</h3>
+                                <p>Total Servers</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon healthy">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3 id="healthyCount">0</h3>
+                                <p>Healthy</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon warning">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3 id="warningCount">0</h3>
+                                <p>Warning</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon critical">
+                                <i class="fas fa-times-circle"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3 id="criticalCount">0</h3>
+                                <p>Critical</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-grid">
+                        <div class="card chart-card">
+                            <div class="card-header">
+                                <h3>Server Status Overview</h3>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="statusChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="card chart-card">
+                            <div class="card-header">
+                                <h3>Resource Usage</h3>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="resourceChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Recent Health Checks</h3>
+                            <button class="btn btn-sm btn-outline" onclick="app.loadView('history')">View All</button>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="data-table" id="recentChecksTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Server</th>
+                                            <th>Status</th>
+                                            <th>CPU</th>
+                                            <th>Memory</th>
+                                            <th>Disk</th>
+                                            <th>Time</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="view" id="serversView">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Server Inventory</h3>
+                            <div class="search-box">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="serverSearch" placeholder="Search servers...">
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="data-table" id="serversTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Hostname</th>
+                                            <th>IP Address</th>
+                                            <th>Username</th>
+                                            <th>Port</th>
+                                            <th>Status</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="view" id="healthChecksView">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Run Health Check</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="server-select-grid" id="healthCheckServers"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="view" id="historyView">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Health Check History</h3>
+                            <div class="filter-group">
+                                <select id="historyFilter">
+                                    <option value="">All Servers</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="data-table" id="historyTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Server</th>
+                                            <th>Status</th>
+                                            <th>Summary</th>
+                                            <th>CPU %</th>
+                                            <th>Memory %</th>
+                                            <th>Disk %</th>
+                                            <th>Executed At</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal" id="addServerModal">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add New Server</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="addServerForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Server Name *</label>
+                            <input type="text" name="name" required placeholder="e.g., Production Web Server">
+                        </div>
+                        <div class="form-group">
+                            <label>Hostname</label>
+                            <input type="text" name="hostname" placeholder="e.g., webserver01">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>IP Address *</label>
+                            <input type="text" name="ip_address" required placeholder="e.g., 192.168.1.100">
+                        </div>
+                        <div class="form-group">
+                            <label>Port</label>
+                            <input type="number" name="port" value="22" min="1" max="65535">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Username</label>
+                            <input type="text" name="username" value="root" placeholder="root">
+                        </div>
+                        <div class="form-group">
+                            <label>SSH Key Path (optional)</label>
+                            <input type="text" name="ssh_key_path" placeholder="/home/user/.ssh/id_rsa">
+                        </div>
+                    </div>
+                    <div class="form-group checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="use_sudo" id="useSudo">
+                            <span>Use sudo for commands</span>
+                        </label>
+                    </div>
+                    <div class="form-group" id="sudoPasswordGroup" style="display:none;">
+                        <label>Sudo Password</label>
+                        <input type="password" name="sudo_password" placeholder="Enter sudo password">
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-outline" id="testConnectionBtn">Test Connection</button>
+                        <button type="submit" class="btn btn-primary">Add Server</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal modal-lg" id="healthCheckResultModal">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="resultModalTitle">Health Check Results</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body" id="healthCheckResultBody"></div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
